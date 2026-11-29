@@ -349,30 +349,46 @@ function GatewayUpdates(props: UpdatesViewProps) {
           disabled={props.configBusy}
           onChange={props.onUpdateChecksChange}
         />
-        <SettingsToggleRow
-          setting="update.auto.enabled"
-          title={t("updates.page.automaticUpdates")}
-          description={
-            settings().extendedStable
-              ? t("updates.page.extendedStableAutomaticHint")
-              : devPackageInstall()
-                ? t("updates.page.devPackageAutomaticHint")
-                : checksDisabled()
-                  ? t("updates.page.checksDisabledAutomaticHint")
-                  : t("updates.page.automaticUpdatesDescription")
+        <Show
+          when={props.canUpdate}
+          fallback={
+            <SettingsRow
+              info
+              title={t("updates.page.automaticUpdates")}
+              description={t(
+                props.connected ? "updates.page.hostManaged" : "updates.dialog.reconnecting",
+              )}
+            />
           }
-          checked={!settings().extendedStable && settings().autoEnabled}
-          disabled={
-            props.configBusy || checksDisabled() || settings().extendedStable || devPackageInstall()
-          }
-          onChange={props.onAutomaticUpdatesChange}
-        />
-        <Show when={!settings().extendedStable && !devPackageInstall()}>
-          <UpdatesSchedule
-            expression={settings().expression}
-            disabled={props.configBusy || checksDisabled() || !settings().autoEnabled}
-            onChange={(expression) => props.onAutomaticScheduleChange(expression)}
+        >
+          <SettingsToggleRow
+            setting="update.auto.enabled"
+            title={t("updates.page.automaticUpdates")}
+            description={
+              settings().extendedStable
+                ? t("updates.page.extendedStableAutomaticHint")
+                : devPackageInstall()
+                  ? t("updates.page.devPackageAutomaticHint")
+                  : checksDisabled()
+                    ? t("updates.page.checksDisabledAutomaticHint")
+                    : t("updates.page.automaticUpdatesDescription")
+            }
+            checked={!settings().extendedStable && settings().autoEnabled}
+            disabled={
+              props.configBusy ||
+              checksDisabled() ||
+              settings().extendedStable ||
+              devPackageInstall()
+            }
+            onChange={props.onAutomaticUpdatesChange}
           />
+          <Show when={!settings().extendedStable && !devPackageInstall()}>
+            <UpdatesSchedule
+              expression={settings().expression}
+              disabled={props.configBusy || checksDisabled() || !settings().autoEnabled}
+              onChange={(expression) => props.onAutomaticScheduleChange(expression)}
+            />
+          </Show>
         </Show>
       </SettingsSection>
       <SettingsSection title={t("updates.page.statusTitle")}>
@@ -517,33 +533,37 @@ function GatewayUpdates(props: UpdatesViewProps) {
         <Show when={!run()}>
           <CommitList {...props} />
         </Show>
-        <SettingsRow
-          setting="updates.updateNow"
-          title={t("updates.page.updateNow")}
-          description={t(
-            formatUpdateTargetLabel(props.update.updateSchedule, props.update.updateAvailable)
-              ? "updates.page.updateNowDescription"
-              : "updates.page.noKnownUpdateDescription",
-          )}
-          control={
-            <button
-              type="button"
-              class="btn"
-              title={updateButtonTitle()}
-              disabled={
-                confirming() ||
-                props.updateBusy ||
-                props.update.updateStatusRefreshing ||
-                !props.canUpdate ||
-                checkRequired()
-              }
-              onClick={() => void updateNow()}
-            >
-              <Icon name="download" />
-              {props.updateBusy ? t("updates.page.updating") : t("updates.page.updateNow")}
-            </button>
-          }
-        />
+        <Show when={props.canUpdate}>
+          <SettingsRow
+            setting="updates.updateNow"
+            title={t("updates.page.updateNow")}
+            description={t(
+              formatUpdateTargetLabel(props.update.updateSchedule, props.update.updateAvailable)
+                ? "updates.page.updateNowDescription"
+                : "updates.page.noKnownUpdateDescription",
+            )}
+            control={
+              <button
+                type="button"
+                class="btn"
+                title={updateButtonTitle()}
+                disabled={
+                  confirming() ||
+                  props.updateBusy ||
+                  props.update.updateStatusRefreshing ||
+                  !props.connected ||
+                  !props.canAdmin ||
+                  !props.canUpdate ||
+                  checkRequired()
+                }
+                onClick={() => void updateNow()}
+              >
+                <Icon name="download" />
+                {props.updateBusy ? t("updates.page.updating") : t("updates.page.updateNow")}
+              </button>
+            }
+          />
+        </Show>
       </SettingsSection>
       <p class="settings-page__hint">
         <a href="https://docs.openclaw.ai/install/update-troubleshooting" target="_blank">
