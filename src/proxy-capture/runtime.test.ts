@@ -231,7 +231,7 @@ it("redacts sensitive request and response headers before persistence", async ()
   });
 });
 
-it("masks a short request credential in echoed bodies only for that exchange", async () => {
+it("masks a short request credential in echoed bodies and response headers only for that exchange", async () => {
   registerSecretValueForRedaction("mint");
   const body = JSON.stringify({ error: "model 'local-mint' not found" });
   for (const [flowId, headers] of [
@@ -244,16 +244,27 @@ it("masks a short request credential in echoed bodies only for that exchange", a
       flowId,
       requestHeaders: new Headers(headers),
       requestBody: body,
-      response: new Response(body, { status: 404 }),
+      response: new Response(body, {
+        status: 404,
+        headers: { "x-backend-note": "bad key mint", "content-type": "application/json; id=mint" },
+      }),
     });
   }
   await vi.waitFor(() =>
     expect(events.filter((event) => event.kind === "response")).toHaveLength(2),
   );
   for (const flowId of ["credential", "ordinary"]) {
-    expect(
-      events.filter((event) => event.flowId === flowId).map((event) => event.dataText),
-    ).toEqual(Array(2).fill(flowId === "credential" ? body.replace("mint", "***") : body));
+    const captured = events.filter((event) => event.flowId === flowId);
+    const response = captured.find((event) => event.kind === "response");
+    const value = flowId === "credential" ? "***" : "mint";
+    expect(JSON.parse(String(response?.headersJson))).toEqual({
+      "x-backend-note": `bad key ${value}`,
+      "content-type": `application/json; id=${value}`,
+    });
+    expect(response?.contentType).toBe(`application/json; id=${value}`);
+    expect(captured.map((event) => event.dataText)).toEqual(
+      Array(2).fill(body.replace("mint", value)),
+    );
   }
 });
 

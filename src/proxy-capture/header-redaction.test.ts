@@ -39,7 +39,7 @@ describe("redactedCaptureHeaders", () => {
         "X-Routing-Target": "staging-private-route",
         Accept: "text/plain",
       },
-      ["x-routing-target"],
+      { additionalSensitiveNames: ["x-routing-target"] },
     );
     expect(redacted).toEqual({
       "X-Routing-Target": "[REDACTED]",
