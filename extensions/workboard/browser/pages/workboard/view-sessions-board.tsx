@@ -1,4 +1,5 @@
 /** @jsxImportSource @solidjs/web */
+/// <reference lib="es2024.collection" />
 import type { WorkboardBoardSummary, WorkboardSessionFacts } from "@openclaw/workboard-contract";
 import { dynamic, type JSX } from "@solidjs/web";
 import type { ControlUiHost } from "openclaw/plugin-sdk/control-ui";
@@ -25,7 +26,7 @@ function PullRequestBadge(props: { request: WorkboardSessionFacts["pullRequests"
     <Badge
       class="workboard-session-pr"
       data-state={props.request.state}
-      title={props.request.title}
+      aria-description={props.request.title}
       href={props.request.url || undefined}
       target={props.request.url ? "_blank" : undefined}
       rel={props.request.url ? "noreferrer" : undefined}
@@ -124,6 +125,7 @@ export function SessionsBoard(props: SessionsBoardProps) {
           ),
         };
       });
+    const sessionsByColumn = Map.groupBy(sessions, (session) => session.columnId);
     const scope = snapshot?.board.sessions?.scope ?? props.board.sessions?.scope;
     const filtered = hasSessionsScopeFilters(scope);
     const scopedEmpty =
@@ -163,7 +165,7 @@ export function SessionsBoard(props: SessionsBoardProps) {
         label: column.label,
         description: column.description,
         color: host.components.resolveAppearanceColor(column.color) || "var(--muted)",
-        sessions: sessions.filter((session) => session.columnId === column.id),
+        sessions: sessionsByColumn.get(column.id) ?? [],
       })),
     };
   });
@@ -322,13 +324,6 @@ export function SessionsBoard(props: SessionsBoardProps) {
                           ]}
                           data-session-key={session().key}
                           aria-busy={session().moving ? "true" : undefined}
-                          title={
-                            session().moving
-                              ? session().title
-                              : [session().title, session().sourceLabel, session().reason]
-                                  .filter(Boolean)
-                                  .join("\n")
-                          }
                           draggable={state().writable ? "true" : "false"}
                           onClick={() =>
                             props.host.sessions.open({
@@ -340,7 +335,17 @@ export function SessionsBoard(props: SessionsBoardProps) {
                           onDragEnd={() => props.controller.drag()}
                         >
                           <span class="workboard-session-tile__header">
-                            <button class="workboard-session-tile__title" type="button">
+                            <button
+                              class="workboard-session-tile__title"
+                              type="button"
+                              aria-description={
+                                session().moving
+                                  ? undefined
+                                  : [session().sourceLabel, session().reason]
+                                      .filter(Boolean)
+                                      .join("\n")
+                              }
+                            >
                               {session().title}
                             </button>
                             {state().canWrite ? (
@@ -369,7 +374,7 @@ export function SessionsBoard(props: SessionsBoardProps) {
                           <span class="workboard-session-tile__meta">
                             <span
                               class="workboard-session-tile__agent"
-                              title={`${session().agentName} (agent:${session().agentId})`}
+                              aria-description={`agent:${session().agentId}`}
                             >
                               <AgentAvatar
                                 agentId={session().agentId}
@@ -394,7 +399,7 @@ export function SessionsBoard(props: SessionsBoardProps) {
                           ) : null}
                           <span
                             class="workboard-session-tile__time"
-                            title={formatDateTimeMs(session().lastActivityAt)}
+                            aria-description={formatDateTimeMs(session().lastActivityAt)}
                           >
                             {session().moving ? (
                               t("workboard.sessionsBoard.moving")

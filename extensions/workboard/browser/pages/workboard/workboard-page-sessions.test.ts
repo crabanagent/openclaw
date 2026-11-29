@@ -165,6 +165,24 @@ it("hides a tile immediately and restores it if the shared board rejects the cha
   page.dispose();
 });
 
+it("keeps board column order and snapshot order within each column", async () => {
+  const page = sessionsPage();
+  const done = expectDefined(page.result.sessions[1], "done session");
+  page.result.sessions.unshift({ ...done, key: "agent:writer:reviewed", sessionId: "reviewed-id" });
+  await page.connect();
+
+  const columns = [...page.container.querySelectorAll<HTMLElement>("[data-session-column]")];
+  expect(columns.map((column) => column.dataset.sessionColumn)).toEqual(["working", "done"]);
+  expect(
+    columns.map((column) =>
+      [...column.querySelectorAll<HTMLElement>("[data-session-key]")].map(
+        (tile) => tile.dataset.sessionKey,
+      ),
+    ),
+  ).toEqual([["agent:main:working"], ["agent:writer:reviewed", "agent:writer:done"]]);
+  page.dispose();
+});
+
 it("keeps unaccepted session results unknown and retains accepted empty results during refresh", async () => {
   const page = sessionsPage();
   const request = expectDefined(page.request.getMockImplementation(), "request");
@@ -803,7 +821,9 @@ it("links up to four pull requests by state without opening or dragging the sess
   expect(link.href).toBe("https://github.com/example/project/pull/13");
   expect(link.target).toBe("_blank");
   expect(link.rel).toBe("noreferrer");
-  expect(link.title).toBe("Fix session retries");
+  expect(link.getAttribute("aria-description")).toBe("Fix session retries");
+  expect(tile.hasAttribute("title")).toBe(false);
+  expect(tile.querySelector("[title]")).toBeNull();
   expect(link.closest("button")).toBeNull();
   expect(pullRequests.slice(1).every((entry) => entry.tagName === "SPAN")).toBe(true);
 
