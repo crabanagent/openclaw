@@ -345,7 +345,10 @@ export type PluginManifestControlUiSettingsView =
     settings: Readonly<Record<string, { readonly label: string }>>;
   };
 
-export type PluginManifestMcpServer = Record<string, unknown>;
+export type PluginManifestMcpServer = Record<string, unknown> & {
+  /** Path inside this plugin's config that must be exactly true to activate this server. */
+  enabledByConfig?: string[];
+};
 
 export type PluginManifestConfigLiteral = string | number | boolean | null;
 
